@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HVS 코치 - 탐욕 지표 측정 시스템</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            border: 2px solid #e9ecef;
+        }
+
+        .section h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .notice {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+            font-weight: bold;
+            color: #856404;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .input-group input[type="text"],
+        .input-group input[type="number"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .input-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .result-box {
+            background: white;
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .result-box.show {
+            display: block;
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            margin-bottom: 10px;
+            background: #f8f9fa;
+            border-radius: 5px;
+        }
+
+        .result-item strong {
+            color: #667eea;
+        }
+
+        .question-group {
+            margin-bottom: 25px;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            border: 2px solid #e9ecef;
+        }
+
+        .question-group.violated {
+            border-color: #dc3545;
+            background: #fff5f5;
+        }
+
+        .question-text {
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #333;
+            font-size: 1.05em;
+        }
+
+        .question-text.violated {
+            color: #dc3545;
+        }
+
+        .radio-group {
+            display: flex;
+            gap: 30px;
+        }
+
+        .radio-group label {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            font-size: 1em;
+        }
+
+        .radio-group input[type="radio"] {
+            margin-right: 8px;
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .score-display {
+            text-align: center;
+            padding: 30px;
+            border-radius: 15px;
+            margin: 20px 0;
+            font-size: 2em;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .score-display.score-0,
+        .score-display.score-1 {
+            background: #d4edda;
+            color: #155724;
+            border: 3px solid #28a745;
+        }
+
+        .score-display.score-2,
+        .score-display.score-3 {
+            background: #fff3cd;
+            color: #856404;
+            border: 3px solid #ffc107;
+        }
+
+        .score-display.score-4,
+        .score-display.score-5 {
+            background: #f8d7da;
+            color: #721c24;
+            border: 3px solid #dc3545;
+        }
+
+        .prompt-output {
+            width: 100%;
+            min-height: 400px;
+            padding: 20px;
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.95em;
+            resize: vertical;
+            margin-top: 20px;
+        }
+
+        .copy-btn {
+            background: #28a745;
+            margin-top: 10px;
+        }
+
+        .copy-btn:hover {
+            background: #218838;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: white;
+        }
+
+        table th {
+            background: #667eea;
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            margin-top: 10px;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .execute-inputs {
+            margin-top: 30px;
+            padding: 25px;
+            background: white;
+            border-radius: 10px;
+            border: 2px solid #667eea;
+        }
+
+        .execute-inputs h3 {
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎯 HVS 코치</h1>
+            <p>탐욕 지표 측정 및 규율 통제 자동 복기 시스템</p>
+        </header>
+
+        <div class="content">
+            <!-- Section 1: 매매 계획 수립 -->
+            <div class="section" id="S1-PLAN">
+                <h2>📊 Section 1: 매매 계획 수립</h2>
+                <div class="notice">
+                    ⚠️ H와 L 값은 현재가 기준 24시간 내 최고가/최저가를 직접 검색하여 입력하세요.
+                </div>
+
+                <div class="input-group">
+                    <label for="ticker">종목 티커</label>
+                    <input type="text" id="ticker" placeholder="예: BTCUSDT">
+                </div>
+
+                <div class="input-row">
+                    <div class="input-group">
+                        <label for="high">H (24시간 최고가)</label>
+                        <input type="number" id="high" step="0.01" placeholder="예: 50000">
+                    </div>
+                    <div class="input-group">
+                        <label for="low">L (24시간 최저가)</label>
+                        <input type="number" id="low" step="0.01" placeholder="예: 48000">
+                    </div>
+                </div>
+
+                <button class="btn" onclick="calculatePrices()">P50 / P61.8 계산 및 계획 저장</button>
+
+                <div class="result-box" id="planResult">
+                    <h3 style="color: #667eea; margin-bottom: 15px;">📈 계산 결과</h3>
+                    <div class="result-item">
+                        <strong>P50 (진입 계획가):</strong>
+                        <span id="p50Result">-</span>
+                    </div>
+                    <div class="result-item">
+                        <strong>P61.8 (익절 계획가):</strong>
+                        <span id="p618Result">-</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 2: 실행 및 기록 -->
+            <div class="section hidden" id="S2-EXECUTE">
+                <h2>✍️ Section 2: 실행 및 탐욕 지표 입력</h2>
+
+                <div class="execute-inputs">
+                    <h3>실제 매매 정보 입력</h3>
+                    <div class="input-row">
+                        <div class="input-group">
+                            <label for="actualEntry">실제 진입 가격</label>
+                            <input type="number" id="actualEntry" step="0.01" placeholder="실제 매수한 가격">
+                        </div>
+                        <div class="input-group">
+                            <label for="actualExit">실제 매도 가격</label>
+                            <input type="number" id="actualExit" step="0.01" placeholder="실제 매도한 가격">
+                        </div>
+                    </div>
+                    <div class="input-row">
+                        <div class="input-group">
+                            <label for="actualFundRatio">실제 할당 자금 비율 (%)</label>
+                            <input type="number" id="actualFundRatio" step="0.1" placeholder="예: 10" min="0" max="100">
+                        </div>
+                        <div class="input-group">
+                            <label for="netProfit">실제 손익률 (%)</label>
+                            <input type="number" id="netProfit" step="0.01" placeholder="예: 2.5">
+                        </div>
+                    </div>
+                </div>
+
+                <h3 style="color: #667eea; margin-top: 30px; margin-bottom: 20px;">탐욕 지표 질문 (Yes 체크 시 위반)</h3>
+
+                <div class="question-group" id="q1">
+                    <div class="question-text">1. P50보다 높은 가격에 진입했습니까?</div>
+                    <div class="radio-group">
+                        <label><input type="radio" name="q1" value="0" checked> No</label>
+                        <label><input type="radio" name="q1" value="1"> Yes (위반)</label>
+                    </div>
+                </div>
+
+                <div class="question-group" id="q2">
+                    <div class="question-text">2. P61.8보다 낮은 가격에 익절했습니까?</div>
+                    <div class="radio-group">
+                        <label><input type="radio" name="q2" value="0" checked> No</label>
+                        <label><input type="radio" name="q2" value="1"> Yes (위반)</label>
+                    </div>
+                </div>
+
+                <div class="question-group" id="q3">
+                    <div class="question-text">3. 계획한 자금 비율을 초과하여 투자했습니까?</div>
+                    <div class="radio-group">
+                        <label><input type="radio" name="q3" value="0" checked> No</label>
+                        <label><input type="radio" name="q3" value="1"> Yes (위반)</label>
+                    </div>
+                </div>
+
+                <div class="question-group" id="q4">
+                    <div class="question-text">4. 매매 중 감정적 판단으로 계획을 수정했습니까?</div>
+                    <div class="radio-group">
+                        <label><input type="radio" name="q4" value="0" checked> No</label>
+                        <label><input type="radio" name="q4" value="1"> Yes (위반)</label>
+                    </div>
+                </div>
+
+                <div class="question-group" id="q5">
+                    <div class="question-text">5. 손실 회복을 위해 즉시 재진입했습니까?</div>
+                    <div class="radio-group">
+                        <label><input type="radio" name="q5" value="0" checked> No</label>
+                        <label><input type="radio" name="q5" value="1"> Yes (위반)</label>
+                    </div>
+                </div>
+
+                <button class="btn" onclick="calculateGreedScore()">탐욕 지표 계산 및 저장</button>
+            </div>
+
+            <!-- Section 3: 분석 및 통제 -->
+            <div class="section hidden" id="S3-ANALYZE">
+                <h2>📈 Section 3: 분석 및 Claude 복기 프롬프트</h2>
+
+                <div class="score-display" id="scoreDisplay">
+                    탐욕 점수: <span id="scoreValue">0</span> / 5
+                </div>
+
+                <div id="scoreInterpretation" style="text-align: center; font-size: 1.2em; margin-bottom: 20px; font-weight: 600;">
+                </div>
+
+                <button class="btn" onclick="generatePrompt()">Claude 복기 프롬프트 생성</button>
+
+                <textarea class="prompt-output hidden" id="promptOutput" readonly></textarea>
+                <button class="copy-btn btn hidden" id="copyBtn" onclick="copyPrompt()">📋 프롬프트 복사</button>
+
+                <button class="btn-secondary btn" onclick="resetApp()">새 매매 시작</button>
+            </div>
+
+            <!-- Section 4: 거래 히스토리 -->
+            <div class="section" id="S4-HISTORY">
+                <h2>📜 Section 4: 매매 기록</h2>
+                <div style="overflow-x: auto;">
+                    <table id="historyTable">
+                        <thead>
+                            <tr>
+                                <th>날짜</th>
+                                <th>종목</th>
+                                <th>탐욕 점수</th>
+                                <th>P50 계획</th>
+                                <th>P61.8 계획</th>
+                                <th>실제 진입</th>
+                                <th>실제 매도</th>
+                                <th>손익률</th>
+                                <th>작업</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyBody">
+                            <tr>
+                                <td colspan="9" style="text-align: center; color: #999;">저장된 기록이 없습니다.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <button class="btn-secondary btn" onclick="clearHistory()">전체 기록 삭제</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentPlan = null;
+
+        // 앱 초기화
+        window.onload = function() {
+            loadHistory();
+        };
+
+        // P50 / P61.8 계산
+        function calculatePrices() {
+            const ticker = document.getElementById('ticker').value.trim();
+            const high = parseFloat(document.getElementById('high').value);
+            const low = parseFloat(document.getElementById('low').value);
+
+            if (!ticker) {
+                alert('종목 티커를 입력하세요.');
+                return;
+            }
+
+            if (!high || !low || high <= 0 || low <= 0) {
+                alert('H와 L 값을 올바르게 입력하세요.');
+                return;
+            }
+
+            if (high <= low) {
+                alert('H(최고가)는 L(최저가)보다 커야 합니다.');
+                return;
+            }
+
+            const range = high - low;
+            const p50 = low + (range * 0.5);
+            const p618 = low + (range * 0.618);
+
+            currentPlan = {
+                ticker: ticker,
+                high: high,
+                low: low,
+                p50: p50.toFixed(2),
+                p618: p618.toFixed(2),
+                timestamp: new Date().toISOString()
+            };
+
+            document.getElementById('p50Result').textContent = `$${p50.toFixed(2)}`;
+            document.getElementById('p618Result').textContent = `$${p618.toFixed(2)}`;
+            document.getElementById('planResult').classList.add('show');
+
+            // Section 2 표시
+            document.getElementById('S2-EXECUTE').classList.remove('hidden');
+            
+            // Section 2로 스크롤
+            document.getElementById('S2-EXECUTE').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // 탐욕 점수 계산
+        function calculateGreedScore() {
+            if (!currentPlan) {
+                alert('먼저 매매 계획을 수립하세요.');
+                return;
+            }
+
+            const actualEntry = parseFloat(document.getElementById('actualEntry').value);
+            const actualExit = parseFloat(document.getElementById('actualExit').value);
+            const actualFundRatio = parseFloat(document.getElementById('actualFundRatio').value);
+            const netProfit = parseFloat(document.getElementById('netProfit').value);
+
+            if (!actualEntry || !actualExit || !actualFundRatio || netProfit === null || netProfit === undefined) {
+                alert('실제 매매 정보를 모두 입력하세요.');
+                return;
+            }
+
+            let score = 0;
+            let violations = [];
+
+            // 각 질문의 답변 수집
+            for (let i = 1; i <= 5; i++) {
+                const answer = parseInt(document.querySelector(`input[name="q${i}"]:checked`).value);
+                if (answer === 1) {
+                    score++;
+                    violations.push(i);
+                }
+            }
+
+            // 위반 항목 시각적 강조
+            for (let i = 1; i <= 5; i++) {
+                const questionGroup = document.getElementById(`q${i}`);
+                const questionText = questionGroup.querySelector('.question-text');
+                
+                if (violations.includes(i)) {
+                    questionGroup.classList.add('violated');
+                    questionText.classList.add('violated');
+                } else {
+                    questionGroup.classList.remove('violated');
+                    questionText.classList.remove('violated');
+                }
+            }
+
+            // 점수 표시
+            const scoreDisplay = document.getElementById('scoreDisplay');
+            const scoreValue = document.getElementById('scoreValue');
+            const scoreInterpretation = document.getElementById('scoreInterpretation');
+            
+            scoreValue.textContent = score;
+            scoreDisplay.className = 'score-display score-' + score;
+
+            if (score <= 1) {
+                scoreInterpretation.textContent = '✅ 규율 준수 우수';
+                scoreInterpretation.style.color = '#28a745';
+            } else if (score <= 3) {
+                scoreInterpretation.textContent = '⚠️ 주의 필요';
+                scoreInterpretation.style.color = '#ffc107';
+            } else {
+                scoreInterpretation.textContent = '🚨 심각한 규율 위반';
+                scoreInterpretation.style.color = '#dc3545';
+            }
+
+            // 데이터 저장
+            const finalData = {
+                id: Date.now().toString(),
+                date: new Date().toLocaleString('ko-KR'),
+                ticker: currentPlan.ticker,
+                P50_plan: currentPlan.p50,
+                P618_plan: currentPlan.p618,
+                actual_entry: actualEntry.toFixed(2),
+                actual_exit: actualExit.toFixed(2),
+                greed_score: score,
+                greed_violations: violations,
+                actual_fund_ratio: actualFundRatio.toFixed(1),
+                net_profit: netProfit.toFixed(2)
+            };
+
+            // LocalStorage에 저장
+            let history = JSON.parse(localStorage.getItem('hvsHistory') || '[]');
+            history.unshift(finalData);
+            localStorage.setItem('hvsHistory', JSON.stringify(history));
+
+            // Section 3 표시
+            document.getElementById('S3-ANALYZE').classList.remove('hidden');
+            document.getElementById('S3-ANALYZE').scrollIntoView({ behavior: 'smooth' });
+
+            // 히스토리 갱신
+            loadHistory();
+        }
+
+        // Claude 복기 프롬프트 생성
+        function generatePrompt() {
+            const history = JSON.parse(localStorage.getItem('hvsHistory') || '[]');
+            if (history.length === 0) {
+                alert('저장된 매매 기록이 없습니다.');
+                return;
+            }
+
+            const latestTrade = history[0];
+
+            const violationTexts = {
+                1: 'P50보다 높은 가격에 진입',
+                2: 'P61.8보다 낮은 가격에 익절',
+                3: '계획한 자금 비율 초과',
+                4: '감정적 판단으로 계획 수정',
+                5: '손실 회복을 위한 즉시 재진입'
+            };
+
+            const violationList = latestTrade.greed_violations.map(v => violationTexts[v]).join(', ') || '없음';
+
+            const prompt = `# HVS 매매 복기 요청
+
+안녕하세요, Claude. 저는 HVS 매매 전략을 사용하는 트레이더입니다.
+방금 완료한 매매에 대해 객관적이고 냉정한 피드백을 부탁드립니다.
+
+## 📊 매매 정보
+- **종목**: ${latestTrade.ticker}
+- **거래 일시**: ${latestTrade.date}
+
+## 📋 계획 vs 실행
+| 항목 | 계획 | 실제 |
+|------|------|------|
+| 진입가 | $${latestTrade.P50_plan} (P50) | $${latestTrade.actual_entry} |
+| 익절가 | $${latestTrade.P618_plan} (P61.8) | $${latestTrade.actual_exit} |
+| 자금 비율 | - | ${latestTrade.actual_fund_ratio}% |
+| 손익률 | - | ${latestTrade.net_profit}% |
+
+## 🎯 탐욕 지표 결과
+- **총 탐욕 점수**: ${latestTrade.greed_score} / 5
+- **위반 항목**: ${violationList}
+
+## 💭 분석 요청사항
+
+1. **규율 준수 평가**: 계획 대비 실행의 차이를 분석하고, 위반 항목이 손익에 미친 영향을 평가해주세요.
+
+2. **심리 상태 추론**: 탐욕 점수 ${latestTrade.greed_score}점이 나온 상황에서 제가 어떤 심리 상태였을지 추론해주세요.
+
+3. **개선 방안**: 다음 매매에서 동일한 실수를 방지하기 위한 구체적인 행동 지침 3가지를 제시해주세요.
+
+4. **리스크 통제**: 탐욕 점수가 ${latestTrade.greed_score}점인 상황에서 다음 매매의 권장 자금 비율과 그 이유를 설명해주세요.
+
+**톤**: 공감적이되 직설적으로, 제 실수를 명확히 지적해주세요.
+**길이**: 각 항목당 2-3문단으로 상세하게 작성해주세요.
+
+감사합니다.`;
+
+            document.getElementById('promptOutput').value = prompt;
+            document.getElementById('promptOutput').classList.remove('hidden');
+            document.getElementById('copyBtn').classList.remove('hidden');
+            
+            // 프롬프트 영역으로 스크롤
+            document.getElementById('promptOutput').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // 프롬프트 복사
+        function copyPrompt() {
+            const promptText = document.getElementById('promptOutput');
+            promptText.select();
+            document.execCommand('copy');
+            
+            const btn = document.getElementById('copyBtn');
+            const originalText = btn.textContent;
+            btn.textContent = '✅ 복사 완료!';
+            setTimeout(() => {
+                btn.textContent = originalText;
+            }, 2000);
+        }
+
+        // 히스토리 로드
+        function loadHistory() {
+            const history = JSON.parse(localStorage.getItem('hvsHistory') || '[]');
+            const tbody = document.getElementById('historyBody');
+            
+            if (history.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="9" style="text-align: center; color: #999;">저장된 기록이 없습니다.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = history.map(trade => {
+                const scoreColor = trade.greed_score <= 1 ? '#28a745' : trade.greed_score <= 3 ? '#ffc107' : '#dc3545';
+                const profitColor = parseFloat(trade.net_profit) >= 0 ? '#28a745' : '#dc3545';
+                
+                return `
+                    <tr>
+                        <td>${trade.date}</td>
+                        <td><strong>${trade.ticker}</strong></td>
+                        <td style="color: ${scoreColor}; font-weight: bold;">${trade.greed_score} / 5</td>
+                        <td>$${trade.P50_plan}</td>
+                        <td>$${trade.P618_plan}</td>
+                        <td>$${trade.actual_entry}</td>
+                        <td>$${trade.actual_exit}</td>
+                        <td style="color: ${profitColor}; font-weight: bold;">${trade.net_profit}%</td>
+                        <td><button onclick="deleteRecord('${trade.id}')" style="background: #dc3545; color: white; border: none; padding: 5px 10px; border-radius: 5px; cursor: pointer;">삭제</button></td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // 개별 기록 삭제
+        function deleteRecord(id) {
+            if (!confirm('이 기록을 삭제하시겠습니까?')) return;
+            
+            let history = JSON.parse(localStorage.getItem('hvsHistory') || '[]');
+            history = history.filter(trade => trade.id !== id);
+            localStorage.setItem('hvsHistory', JSON.stringify(history));
+            loadHistory();
+        }
+
+        // 전체 기록 삭제
+        function clearHistory() {
+            if (!confirm('모든 매매 기록을 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.')) return;
+            
+            localStorage.removeItem('hvsHistory');
+            loadHistory();
+            alert('모든 기록이 삭제되었습니다.');
+        }
+
+        // 앱 초기화 (새 매매 시작)
+        function resetApp() {
+            if (!confirm('새 매매를 시작하시겠습니까? 현재 입력된 정보는 이미 저장되었습니다.')) return;
+            
+            // 입력 필드 초기화
+            document.getElementById('ticker').value = '';
+            document.getElementById('high').value = '';
+            document.getElementById('low').value = '';
+            document.getElementById('actualEntry').value = '';
+            document.getElementById('actualExit').value = '';
+            document.getElementById('actualFundRatio').value = '';
+            document.getElementById('netProfit').value = '';
+            
+            // 라디오 버튼 초기화
+            for (let i = 1; i <= 5; i++) {
+                document.querySelector(`input[name="q${i}"][value="0"]`).checked = true;
+                document.getElementById(`q${i}`).classList.remove('violated');
+                document.getElementById(`q${i}`).querySelector('.question-text').classList.remove('violated');
+            }
+            
+            // 섹션 숨기기
+            document.getElementById('planResult').classList.remove('show');
+            document.getElementById('S2-EXECUTE').classList.add('hidden');
+            document.getElementById('S3-ANALYZE').classList.add('hidden');
+            document.getElementById('promptOutput').classList.add('hidden');
+            document.getElementById('copyBtn').classList.add('hidden');
+            
+            currentPlan = null;
+            
+            // 맨 위로 스크롤
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
